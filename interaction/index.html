@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Human-AI Interaction</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a journal's interactive supplement, read by reviewers and clinicians
+   IDEA the printed figure of the paper, made explorable: every mark opens the studies behind it
+   PICTURE the paper's own chart, drawn large, with the study list beside it
+   COLOUR white or near-black ground, black ink, one validated blue leading, grey for not reported
+   TYPE Schibsted Grotesk 800 titles + Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3, sticky study list 1/3; phone: title, filter, chart, list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151617);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5a5d61,#a9adb2);
+--rule:light-dark(#e2e4e7,#2e3134);--soft:light-dark(#f3f5f7,#1e2023);--hover:light-dark(#e9eef5,#262a30);
+--accent:light-dark(#1b64be,#519ced);--fillc:light-dark(#257de0,#338ced);--nr:light-dark(#a6acb3,#5d6369);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--q3:light-dark(#0e3d7e,#84b9f3);--q2:light-dark(#2370cd,#338ced);--q1:light-dark(#84b9f3,#1757ac);
+--seqhi:light-dark(#0e3d7e,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.src{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:24em}
+.lede{margin:12px 0 0;max-width:62em;color:var(--ink2);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--rule);font-weight:700}
+.seg b{font-weight:inherit;color:var(--ink2);margin-left:4px}
+.lbl{font-size:14px;color:var(--ink2)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 360px}}
+.panel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;max-height:min(78vh,720px)}
+@media(min-width:980px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);align-self:start}}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+.ph h2{margin:0;font-size:17px;line-height:1.3}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.list{list-style:none;margin:0;padding:4px 0;overflow:auto}
+.st{padding:10px 16px;border-bottom:1px solid var(--rule)}
+.st:last-child{border-bottom:0}
+.st-h{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--ink2)}
+.no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+a.ttl:hover{text-decoration:underline;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);border:1px solid var(--rule)}
+.chip.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:18px 16px;color:var(--ink2);font-size:15px}
+.h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.notes{border-top:1px solid var(--rule)}
+.notes .cols{display:grid;gap:8px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.notes p,.notes li{font-size:15px;color:var(--ink2);margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes h2{font-size:17px;margin:0 0 8px}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--rule)}
+.foot p{margin:0 0 6px;max-width:70em}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav span{color:var(--ink);font-weight:700}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip b{font-size:15px}
+.scroll{overflow-x:auto}
+.err{padding:20px;border:1px solid var(--rule);border-radius:10px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* bar rows */
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "track track";gap:3px 10px;align-items:end;border:0;background:transparent;text-align:left;padding:6px 8px 8px;border-radius:7px;cursor:pointer;width:100%}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--hover);box-shadow:inset 3px 0 0 var(--accent)}
+.row .lab{grid-area:lab;font-size:14px;line-height:1.25}
+.track{grid-area:track;height:12px;position:relative;background:var(--soft);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--fillc);border-radius:0 4px 4px 0;min-width:2px}
+.fill.nr{background:var(--nr)}
+.val{grid-area:val;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.val small{color:var(--ink2);font-size:13px}
+
+.two{display:grid;gap:34px;grid-template-columns:minmax(0,1fr)}
+.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:560px;width:100%}
+.mx thead th{font-size:13px;font-weight:600;color:var(--ink2);vertical-align:bottom;padding:4px;width:17%}
+.mx tbody th{text-align:left;font-weight:600;font-size:14px;line-height:1.25;padding-right:6px}
+.corner{text-align:left}
+.n{color:var(--ink2);font-weight:400}
+.c{width:100%;min-height:46px;border:0;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:15px;background:color-mix(in oklab,var(--seqhi) var(--p),var(--soft));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.c small{font-size:12px;opacity:.85}
+.c.dk{color:#fff}.c:hover{outline:2px solid var(--ink);outline-offset:-2px}.c.on{outline:3px solid var(--accent);outline-offset:-3px;font-weight:800}
+.c:disabled{cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink2)}
+.ramp{display:inline-block;width:140px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--soft),var(--seqhi))}</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<nav class="nav" id="nav" aria-label="Interactive figures"></nav>
+<p class="src">Interactive version of Figures 7 and 8 (human–AI interaction types and their methodological characteristics)</p>
+<h1>Human review of AI output is the most common pattern; only 11 studies ran a formal interaction study</h1>
+<p class="lede">First, the interaction pattern each study describes. Then, how often each pattern goes together with RAG, fine-tuning, an implemented user-facing explanation and a high or moderate fidelity rating. Select a bar or a cell to list its studies.</p>
+<div class="bar"><span class="lbl" id="scopeLbl">Studies shown</span><div class="seg" id="scope" role="group" aria-labelledby="scopeLbl">
+<button type="button" data-s="all" aria-pressed="true">All<b id="nAll"></b></button>
+<button type="button" data-s="direct" aria-pressed="false">Direct evidence on surveillance<b id="nDir"></b></button>
+<button type="button" data-s="transferable" aria-pressed="false">Transferable evidence<b id="nTra"></b></button>
+</div></div>
+</div></header>
+<main class="band"><div class="wrap main"><section aria-label="Charts"><div class="two">
+<div><h2 class="h2">Interaction type (Figure 7)</h2><div class="rows" id="types"></div></div>
+<div><h2 class="h2">Characteristics by interaction type (Figure 8)</h2><div class="scroll"><table class="mx" id="mx"></table></div><div class="legend"><span>0%</span><span class="ramp"></span><span>100% of studies of that type</span></div></div>
+</div></section><aside class="panel" id="panel" aria-live="polite"><div class="ph"><h2>Studies</h2><p></p></div><ul class="list"></ul></aside></div></main>
+<section class="band notes"><div class="wrap"><div class="cols"><div><h2>How the types were coded</h2><p>Each study was assigned one interaction type from the coded Human–AI Interaction Type field, so the bars add up to the number of studies shown.</p></div>
+<div><h2>The four characteristics</h2><p>Uses RAG and fine-tuned model come from the dedicated fields (as in Figure 4). User-facing explanation implemented and the fidelity rating are coded categorical fields (as in Figure 5); the fidelity rating is the original holistic rating, not the fidelity evidence type of Table 12.</p></div></div></div></section>
+<footer class="band foot"><div class="wrap">
+<p>Interactive supplementary figure for: Naveen Sihag, Kshitij Sharma and Eleni Chatzidaki. Explainable generative AI for trustworthy, post-market-safe AI-enabled medical devices: a systematic literature review.</p>
+<p>Data: the 123 included studies, numbered as in Supplementary Table S1. The full coding of every study is in the Supplementary Data workbook (sheets "Coding sheet", "Quality assessment" and "Code lists"). Percentages are of the studies shown.</p>
+</div></footer>
+<div id="tip" role="status" aria-live="polite"></div>
+<script>{
+const PAGE="interaction";const NAV=[["landscape", "GenAI landscape", "../landscape/"], ["flow", "RAG and fine-tuning", "../flow/"], ["explain", "Explainability map", "../explain/"], ["heatmap", "Method by user", "../heatmap/"], ["interaction", "Human–AI interaction", "../interaction/"], ["quality", "Quality and evidence", "../quality/"]];
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EV={'T':'Transferable','D-E':'Direct, empirical','D-N':'Direct, non-empirical'};
+const DEV={DS:'Documented device status',RP:'Research prototype',AH:'Adjacent healthcare application'};
+const FID={F:'Demonstrated faithfulness',E:'Clinician or expert evaluation',S:'Source citation',P:'Plausibility only',N:'None reported'};
+let ALL=[],META={},scope='all',onScope=()=>{};
+const pool=()=>ALL.filter(s=>scope==='all'||(scope==='direct'?s.ev!=='T':s.ev==='T'));
+const pct=(n,N)=>N?Math.round(100*n/N):0;
+const fmt=n=>(Math.round(n*10)/10).toString();
+function chipsFor(s){
+  const c=[`<span class="chip${s.ev!=='T'?' d':''}">${esc(EV[s.ev])}</span>`,`<span class="chip">${esc(DEV[s.dev])}</span>`,
+    `<span class="chip">Fidelity evidence: ${esc(FID[s.fid].toLowerCase())}</span>`,`<span class="chip">Quality ${fmt(s.tot)} of 8 (${esc(s.qcat.toLowerCase())})</span>`];
+  return c.join('');
+}
+function studyLi(s){
+  const t=s.url?`<a class="ttl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:`<span class="ttl">${esc(s.title)}</span>`;
+  return `<li class="st"><div class="st-h"><span class="no">No. ${s.no}</span><span>${esc(s.label)}</span></div>${t}<div class="chips">${chipsFor(s)}</div></li>`;
+}
+function showList(title,note,items,scrollTo){
+  const p=$('#panel');
+  const N=pool().length;
+  p.querySelector('h2').textContent=title;
+  p.querySelector('.ph p').textContent=note||`${items.length} of ${N} studies (${pct(items.length,N)}%)`;
+  const ul=p.querySelector('.list');
+  ul.innerHTML=items.length?items.slice().sort((a,b)=>a.no-b.no).map(studyLi).join(''):'<li class="empty">No studies in this group for the selection above.</li>';
+  ul.scrollTop=0;
+  if(scrollTo&&window.innerWidth<980){const r=p.getBoundingClientRect();if(r.top>window.innerHeight*0.6)p.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function tipInit(){
+  const tip=$('#tip');
+  const show=(el,x,y)=>{tip.innerHTML=el.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;
+    let L=x+14,T=y+14;if(L+w>window.innerWidth-8)L=x-w-14;if(T+h>window.innerHeight-8)T=y-h-14;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px';};
+  document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&e.pointerType!=='touch')show(el,e.clientX,e.clientY);else tip.style.opacity=0;});
+  document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();show(el,r.left+Math.min(r.width,160),r.top);}else tip.style.opacity=0;});
+  document.addEventListener('focusout',()=>{tip.style.opacity=0;});
+  window.addEventListener('scroll',()=>{tip.style.opacity=0;},{passive:true});
+}
+function scopeInit(){
+  $('#nAll').textContent=ALL.length;$('#nDir').textContent=ALL.filter(s=>s.ev!=='T').length;$('#nTra').textContent=ALL.filter(s=>s.ev==='T').length;
+  $$('#scope button').forEach(b=>b.addEventListener('click',()=>{scope=b.dataset.s;$$('#scope button').forEach(x=>x.setAttribute('aria-pressed',x===b));onScope();}));
+}
+function navInit(){
+  const nav=$('#nav');if(!nav)return;
+  nav.innerHTML=NAV.map(([slug,name,url])=>slug===PAGE?`<span aria-current="page">${esc(name)}</span>`:(url?`<a href="${esc(url)}">${esc(name)}</a>`:'')).join('');
+  if(!NAV.some(n=>n[2]))nav.remove();
+}
+function rowHTML(id,label,n,N,isNR,tipExtra){
+  const w=N?100*n/N:0;
+  return `<button type="button" class="row" data-id="${esc(id)}" aria-pressed="false" data-tip="<b>${n}</b> of ${N} studies (${pct(n,N)}%)<br>${esc(esc(label))}${tipExtra||''}"><span class="lab">${esc(label)}</span><span class="track"><span class="fill${isNR?' nr':''}" style="width:${w.toFixed(2)}%"></span></span><span class="val">${n} <small>(${pct(n,N)}%)</small></span></button>`;
+}
+function boot(extra,init){
+  tipInit();navInit();
+  const files=['studies.json'].concat(extra||[]);
+  Promise.all(files.map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json();}))).then(res=>{
+    ALL=res[0].studies;META=res[0];scopeInit();init(res.slice(1));
+  }).catch(e=>{const m=$('main');if(m)m.innerHTML='<div class="wrap"><p class="err">The study data could not be loaded. Please reload the page.</p></div>';console.error(e);});
+}
+
+const TY=['Human-in-the-loop review/verification','Patient-facing interaction','Clinician-facing decision support','Interactive chatbot / Q&A','No live interactive system evaluated','Other/Unspecified','Formal interactive HAI study conducted','Clinician-facing monitoring/dashboard'];
+const CH=[{t:'Uses RAG',f:s=>s.rag==='Yes'},{t:'Fine-tuned model',f:s=>s.ft==='Fine-tuned'},{t:'User-facing explanation implemented',f:s=>s.uf==='Implemented'},{t:'High or moderate fidelity rating',f:s=>s.fidr==='High'||s.fidr==='Moderate'}];
+let sel={t:0,c:null};
+function items(q){return pool().filter(s=>s.hai===TY[q.t]&&(q.c==null||CH[q.c].f(s)));}
+function draw(){
+  const S=pool(),N=S.length;
+  $('#types').innerHTML=TY.map((t,i)=>rowHTML(String(i),t,S.filter(s=>s.hai===t).length,N,t==='Other/Unspecified')).join('');
+  $$('#types .row').forEach(b=>{b.setAttribute('aria-pressed',sel.c==null&&+b.dataset.id===sel.t);b.addEventListener('click',()=>{sel={t:+b.dataset.id,c:null};draw();list(true);});});
+  let h='<thead><tr><th class="corner">Type (n)</th>'+CH.map(c=>`<th>${esc(c.t)}</th>`).join('')+'</tr></thead><tbody>';
+  TY.forEach((t,i)=>{const g=S.filter(s=>s.hai===t),n=g.length;
+    h+=`<tr><th scope="row">${esc(t)} <span class="n">(${n})</span></th>`+CH.map((c,j)=>{const k=g.filter(c.f).length,p=n?Math.round(100*k/n):0;const on=sel.t===i&&sel.c===j;
+      return `<td><button type="button" class="c${on?' on':''}${p>55?' dk':''}" style="--p:${n?Math.max(p,4):0}%" ${n?'':'disabled'} data-t="${i}" data-c="${j}" data-tip="<b>${n?p+'%':'–'}</b> (${k} of ${n})<br>${esc(esc(t))}<br>${esc(esc(c.t.toLowerCase()))}">${n?p+'%':'–'}<small>${k}/${n}</small></button></td>`;}).join('')+'</tr>';});
+  $('#mx').innerHTML=h+'</tbody>';
+  $$('#mx button').forEach(b=>b.addEventListener('click',()=>{sel={t:+b.dataset.t,c:+b.dataset.c};draw();list(true);}));
+}
+function list(sc){const t=TY[sel.t];showList(sel.c==null?t:`${t}: ${CH[sel.c].t.toLowerCase()}`,null,items(sel),sc);
+  if(sel.c!=null){const n=pool().filter(s=>s.hai===t).length;$('#panel .ph p').textContent=`${items(sel).length} of ${n} studies of this type`;}}
+function all(){draw();list(false);}
+onScope=all;
+boot([],all);
+
+}</script>
+</body>
+</html>

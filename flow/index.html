@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RAG and Fine-tuning</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a journal's interactive supplement, read by reviewers and clinicians
+   IDEA the printed figure of the paper, made explorable: every mark opens the studies behind it
+   PICTURE the paper's own chart, drawn large, with the study list beside it
+   COLOUR white or near-black ground, black ink, one validated blue leading, grey for not reported
+   TYPE Schibsted Grotesk 800 titles + Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3, sticky study list 1/3; phone: title, filter, chart, list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151617);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5a5d61,#a9adb2);
+--rule:light-dark(#e2e4e7,#2e3134);--soft:light-dark(#f3f5f7,#1e2023);--hover:light-dark(#e9eef5,#262a30);
+--accent:light-dark(#1b64be,#519ced);--fillc:light-dark(#257de0,#338ced);--nr:light-dark(#a6acb3,#5d6369);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--q3:light-dark(#0e3d7e,#84b9f3);--q2:light-dark(#2370cd,#338ced);--q1:light-dark(#84b9f3,#1757ac);
+--seqhi:light-dark(#0e3d7e,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.src{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:24em}
+.lede{margin:12px 0 0;max-width:62em;color:var(--ink2);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--rule);font-weight:700}
+.seg b{font-weight:inherit;color:var(--ink2);margin-left:4px}
+.lbl{font-size:14px;color:var(--ink2)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 360px}}
+.panel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;max-height:min(78vh,720px)}
+@media(min-width:980px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);align-self:start}}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+.ph h2{margin:0;font-size:17px;line-height:1.3}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.list{list-style:none;margin:0;padding:4px 0;overflow:auto}
+.st{padding:10px 16px;border-bottom:1px solid var(--rule)}
+.st:last-child{border-bottom:0}
+.st-h{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--ink2)}
+.no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+a.ttl:hover{text-decoration:underline;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);border:1px solid var(--rule)}
+.chip.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:18px 16px;color:var(--ink2);font-size:15px}
+.h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.notes{border-top:1px solid var(--rule)}
+.notes .cols{display:grid;gap:8px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.notes p,.notes li{font-size:15px;color:var(--ink2);margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes h2{font-size:17px;margin:0 0 8px}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--rule)}
+.foot p{margin:0 0 6px;max-width:70em}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav span{color:var(--ink);font-weight:700}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip b{font-size:15px}
+.scroll{overflow-x:auto}
+.err{padding:20px;border:1px solid var(--rule);border-radius:10px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* bar rows */
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "track track";gap:3px 10px;align-items:end;border:0;background:transparent;text-align:left;padding:6px 8px 8px;border-radius:7px;cursor:pointer;width:100%}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--hover);box-shadow:inset 3px 0 0 var(--accent)}
+.row .lab{grid-area:lab;font-size:14px;line-height:1.25}
+.track{grid-area:track;height:12px;position:relative;background:var(--soft);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--fillc);border-radius:0 4px 4px 0;min-width:2px}
+.fill.nr{background:var(--nr)}
+.val{grid-area:val;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.val small{color:var(--ink2);font-size:13px}
+
+.fig{position:relative;height:clamp(380px,56vh,540px)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.lk{opacity:.42;cursor:pointer;transition:opacity .12s}.lk:hover,.lk:focus-visible{opacity:.7;outline:none}.lk.on{opacity:.9}
+.nd{fill:var(--ink);cursor:pointer}.nd.on{fill:var(--accent)}.nd:focus-visible{outline:none;stroke:var(--accent);stroke-width:3}
+.nl{font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;pointer-events:none;font-variant-numeric:tabular-nums}
+.ctt{font-size:14px;font-weight:700;fill:var(--ink2)}
+.ct{border-collapse:collapse;font-size:14px;min-width:520px;width:100%}
+.ct th,.ct td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums}
+.ct thead th{font-weight:600;color:var(--ink2);font-size:13px;vertical-align:bottom}
+.ct tbody th{text-align:left;font-weight:600;white-space:nowrap}
+.ct .tot{color:var(--ink2)}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.cell{min-width:44px;min-height:34px;border:1px solid var(--rule);border-radius:7px;background:var(--bg);cursor:pointer;font-variant-numeric:tabular-nums}
+.cell:hover{background:var(--hover)}.cell.on{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.cell:disabled{cursor:default;color:var(--ink2);border-style:dashed;background:transparent}</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<nav class="nav" id="nav" aria-label="Interactive figures"></nav>
+<p class="src">Interactive version of Figure 4 (fine-tuning status by RAG usage), with device status added</p>
+<h1>Only 8 studies combine RAG with a fine-tuned model</h1>
+<p class="lede">Each ribbon is a group of studies, from device status to RAG use to fine-tuning status; thicker means more studies. Select a ribbon, a block or a table cell to list its studies.</p>
+<div class="bar"><span class="lbl" id="scopeLbl">Studies shown</span><div class="seg" id="scope" role="group" aria-labelledby="scopeLbl">
+<button type="button" data-s="all" aria-pressed="true">All<b id="nAll"></b></button>
+<button type="button" data-s="direct" aria-pressed="false">Direct evidence on surveillance<b id="nDir"></b></button>
+<button type="button" data-s="transferable" aria-pressed="false">Transferable evidence<b id="nTra"></b></button>
+</div></div>
+</div></header>
+<main class="band"><div class="wrap main"><section aria-label="Flow chart"><div class="fig" id="fig"><svg id="sv" role="img" aria-label="Flow of studies from device status to RAG use to fine-tuning status"></svg></div>
+<h2 class="h2" style="margin-top:26px">Fine-tuning status by RAG use</h2><p class="sub">The counts of Figure 4. Select a cell to list its studies.</p><div class="scroll"><table class="ct" id="ct"></table></div></section><aside class="panel" id="panel" aria-live="polite"><div class="ph"><h2>Studies</h2><p></p></div><ul class="list"></ul></aside></div></main>
+<section class="band notes"><div class="wrap"><div class="cols"><div><h2>What the three columns are</h2><p>Device status follows Table 3 of the paper: documented device status (a reported regulatory status), research prototype (an implemented system with no regulatory status), or adjacent healthcare application (a review, framework or commentary without its own implemented system).</p></div>
+<div><h2>&nbsp;</h2><p>RAG use and fine-tuning status come from the dedicated coding fields, as in Figure 4. Fine-tuned means the field reports fine-tuning or training of a model; Discussed only means a review that discusses fine-tuning without doing it. Ribbon colour follows RAG use.</p></div></div></div></section>
+<footer class="band foot"><div class="wrap">
+<p>Interactive supplementary figure for: Naveen Sihag, Kshitij Sharma and Eleni Chatzidaki. Explainable generative AI for trustworthy, post-market-safe AI-enabled medical devices: a systematic literature review.</p>
+<p>Data: the 123 included studies, numbered as in Supplementary Table S1. The full coding of every study is in the Supplementary Data workbook (sheets "Coding sheet", "Quality assessment" and "Code lists"). Percentages are of the studies shown.</p>
+</div></footer>
+<div id="tip" role="status" aria-live="polite"></div>
+<script>{
+const PAGE="flow";const NAV=[["landscape", "GenAI landscape", "../landscape/"], ["flow", "RAG and fine-tuning", "../flow/"], ["explain", "Explainability map", "../explain/"], ["heatmap", "Method by user", "../heatmap/"], ["interaction", "Human–AI interaction", "../interaction/"], ["quality", "Quality and evidence", "../quality/"]];
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EV={'T':'Transferable','D-E':'Direct, empirical','D-N':'Direct, non-empirical'};
+const DEV={DS:'Documented device status',RP:'Research prototype',AH:'Adjacent healthcare application'};
+const FID={F:'Demonstrated faithfulness',E:'Clinician or expert evaluation',S:'Source citation',P:'Plausibility only',N:'None reported'};
+let ALL=[],META={},scope='all',onScope=()=>{};
+const pool=()=>ALL.filter(s=>scope==='all'||(scope==='direct'?s.ev!=='T':s.ev==='T'));
+const pct=(n,N)=>N?Math.round(100*n/N):0;
+const fmt=n=>(Math.round(n*10)/10).toString();
+function chipsFor(s){
+  const c=[`<span class="chip${s.ev!=='T'?' d':''}">${esc(EV[s.ev])}</span>`,`<span class="chip">${esc(DEV[s.dev])}</span>`,
+    `<span class="chip">Fidelity evidence: ${esc(FID[s.fid].toLowerCase())}</span>`,`<span class="chip">Quality ${fmt(s.tot)} of 8 (${esc(s.qcat.toLowerCase())})</span>`];
+  return c.join('');
+}
+function studyLi(s){
+  const t=s.url?`<a class="ttl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:`<span class="ttl">${esc(s.title)}</span>`;
+  return `<li class="st"><div class="st-h"><span class="no">No. ${s.no}</span><span>${esc(s.label)}</span></div>${t}<div class="chips">${chipsFor(s)}</div></li>`;
+}
+function showList(title,note,items,scrollTo){
+  const p=$('#panel');
+  const N=pool().length;
+  p.querySelector('h2').textContent=title;
+  p.querySelector('.ph p').textContent=note||`${items.length} of ${N} studies (${pct(items.length,N)}%)`;
+  const ul=p.querySelector('.list');
+  ul.innerHTML=items.length?items.slice().sort((a,b)=>a.no-b.no).map(studyLi).join(''):'<li class="empty">No studies in this group for the selection above.</li>';
+  ul.scrollTop=0;
+  if(scrollTo&&window.innerWidth<980){const r=p.getBoundingClientRect();if(r.top>window.innerHeight*0.6)p.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function tipInit(){
+  const tip=$('#tip');
+  const show=(el,x,y)=>{tip.innerHTML=el.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;
+    let L=x+14,T=y+14;if(L+w>window.innerWidth-8)L=x-w-14;if(T+h>window.innerHeight-8)T=y-h-14;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px';};
+  document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&e.pointerType!=='touch')show(el,e.clientX,e.clientY);else tip.style.opacity=0;});
+  document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();show(el,r.left+Math.min(r.width,160),r.top);}else tip.style.opacity=0;});
+  document.addEventListener('focusout',()=>{tip.style.opacity=0;});
+  window.addEventListener('scroll',()=>{tip.style.opacity=0;},{passive:true});
+}
+function scopeInit(){
+  $('#nAll').textContent=ALL.length;$('#nDir').textContent=ALL.filter(s=>s.ev!=='T').length;$('#nTra').textContent=ALL.filter(s=>s.ev==='T').length;
+  $$('#scope button').forEach(b=>b.addEventListener('click',()=>{scope=b.dataset.s;$$('#scope button').forEach(x=>x.setAttribute('aria-pressed',x===b));onScope();}));
+}
+function navInit(){
+  const nav=$('#nav');if(!nav)return;
+  nav.innerHTML=NAV.map(([slug,name,url])=>slug===PAGE?`<span aria-current="page">${esc(name)}</span>`:(url?`<a href="${esc(url)}">${esc(name)}</a>`:'')).join('');
+  if(!NAV.some(n=>n[2]))nav.remove();
+}
+function rowHTML(id,label,n,N,isNR,tipExtra){
+  const w=N?100*n/N:0;
+  return `<button type="button" class="row" data-id="${esc(id)}" aria-pressed="false" data-tip="<b>${n}</b> of ${N} studies (${pct(n,N)}%)<br>${esc(esc(label))}${tipExtra||''}"><span class="lab">${esc(label)}</span><span class="track"><span class="fill${isNR?' nr':''}" style="width:${w.toFixed(2)}%"></span></span><span class="val">${n} <small>(${pct(n,N)}%)</small></span></button>`;
+}
+function boot(extra,init){
+  tipInit();navInit();
+  const files=['studies.json'].concat(extra||[]);
+  Promise.all(files.map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json();}))).then(res=>{
+    ALL=res[0].studies;META=res[0];scopeInit();init(res.slice(1));
+  }).catch(e=>{const m=$('main');if(m)m.innerHTML='<div class="wrap"><p class="err">The study data could not be loaded. Please reload the page.</p></div>';console.error(e);});
+}
+
+const ST=[{k:'dev',t:'Device status',cats:['DS','RP','AH'],lab:{DS:'Documented device status',RP:'Research prototype',AH:'Adjacent application'},sh:{DS:'DS',RP:'RP',AH:'AH'}},
+ {k:'rag',t:'Uses RAG',cats:['Yes','Partial','No','NR'],lab:{Yes:'RAG: yes',Partial:'RAG: partial',No:'RAG: no',NR:'RAG: NR'},sh:{Yes:'Yes',Partial:'Part.',No:'No',NR:'NR'}},
+ {k:'ft',t:'Fine-tuning',cats:['Fine-tuned','Discussed only (reviews)','Planned, not yet done','Not fine-tuned / NR'],lab:{'Fine-tuned':'Fine-tuned','Discussed only (reviews)':'Discussed only','Planned, not yet done':'Planned','Not fine-tuned / NR':'Not fine-tuned / NR'},sh:{'Fine-tuned':'FT','Discussed only (reviews)':'Disc.','Planned, not yet done':'Plan.','Not fine-tuned / NR':'None'}}];
+const RAGC={Yes:'var(--s1)',Partial:'var(--s2)',No:'var(--s3)',NR:'var(--nr)'};
+let sel={type:'link',s:1,a:'Yes',b:'Fine-tuned'};
+const sv=$('#sv'),fig=$('#fig');
+function itemsFor(q){const S=pool();
+  if(q.type==='node')return S.filter(s=>s[ST[q.s].k]===q.a);
+  return S.filter(s=>s[ST[q.s].k]===q.a&&s[ST[q.s+1].k]===q.b);}
+function title(q){const L=(s,c)=>ST[s].lab[c];return q.type==='node'?`${ST[q.s].t}: ${L(q.s,q.a)}`:`${L(q.s,q.a)} and ${L(q.s+1,q.b)}`;}
+function draw(){
+  const S=pool(),N=S.length,W=fig.clientWidth,H=fig.clientHeight;const narrow=W<640;
+  const nw=14,top=34,bot=8,gap=narrow?8:12,lw=narrow?58:205,rw=narrow?62:170;
+  const x=[lw,lw+(W-lw-rw-nw)/2,W-rw-nw];
+  const kmax=Math.max(...ST.map(st=>st.cats.filter(c=>S.some(s=>s[st.k]===c)).length));
+  const sc=(H-top-bot-gap*(kmax-1))/Math.max(N,1);
+  const nodes=ST.map((st,si)=>{let y=top;const out={};const used=st.cats.filter(c=>S.some(s=>s[st.k]===c));
+    const tot=used.reduce((a,c)=>a+S.filter(s=>s[st.k]===c).length*sc,0)+gap*(used.length-1);y=top+(H-top-bot-tot)/2;
+    used.forEach(c=>{const n=S.filter(s=>s[st.k]===c).length;out[c]={y,h:Math.max(n*sc,2),n};y+=n*sc+gap;});return out;});
+  let g='';
+  ST.forEach((st,si)=>{const tx=narrow?(si===0?0:si===2?W:x[1]+nw/2):x[si]+(si===0?nw:si===2?0:nw/2);const ta=narrow?(si===0?'start':si===2?'end':'middle'):(si===0?'end':si===2?'start':'middle');
+    g+=`<text class="ctt" x="${tx}" y="16" text-anchor="${ta}">${esc(narrow?['Device','RAG','Fine-tuning'][si]:st.t)}</text>`;});
+  for(let si=0;si<2;si++){
+    const A=ST[si],B=ST[si+1],na=nodes[si],nb=nodes[si+1];const offA={},offB={};
+    Object.keys(na).forEach(c=>offA[c]=na[c].y);Object.keys(nb).forEach(c=>offB[c]=nb[c].y);
+    A.cats.forEach(a=>{if(!na[a])return;B.cats.forEach(b=>{if(!nb[b])return;const n=S.filter(s=>s[A.k]===a&&s[B.k]===b).length;if(!n)return;
+      const h=n*sc,y0=offA[a],y1=offB[b];offA[a]+=h;offB[b]+=h;const x0=x[si]+nw,x1=x[si+1],xm=(x0+x1)/2;
+      const rag=si===0?b:a;const on=sel.type==='link'&&sel.s===si&&sel.a===a&&sel.b===b;
+      g+=`<path class="lk${on?' on':''}" tabindex="0" role="button" data-q='${JSON.stringify({type:'link',s:si,a,b}).replace(/'/g,'&#39;')}' fill="${RAGC[rag]}" d="M${x0},${y0}C${xm},${y0} ${xm},${y1} ${x1},${y1}L${x1},${y1+h}C${xm},${y1+h} ${xm},${y0+h} ${x0},${y0+h}Z" data-tip="<b>${n}</b> studies<br>${esc(esc(A.lab[a]))} and ${esc(esc(B.lab[b]))}"><title>${esc(A.lab[a])} and ${esc(B.lab[b])}: ${n}</title></path>`;});});}
+  const LB=[[],[],[]];
+  ST.forEach((st,si)=>{Object.entries(nodes[si]).forEach(([c,nd])=>{const on=sel.type==='node'&&sel.s===si&&sel.a===c;
+    g+=`<rect class="nd${on?' on':''}" tabindex="0" role="button" data-q='${JSON.stringify({type:'node',s:si,a:c}).replace(/'/g,'&#39;')}' x="${x[si]}" y="${nd.y}" width="${nw}" height="${nd.h}" rx="2" data-tip="<b>${nd.n}</b> of ${N} studies (${pct(nd.n,N)}%)<br>${esc(esc(st.lab[c]))}"><title>${esc(st.lab[c])}: ${nd.n}</title></rect>`;
+    LB[si].push({y:nd.y+nd.h/2+5,t:(narrow?st.sh[c]:st.lab[c])+' '+nd.n});});});
+  LB.forEach((arr,si)=>{arr.sort((a,b)=>a.y-b.y);for(let i=1;i<arr.length;i++)if(arr[i].y<arr[i-1].y+16)arr[i].y=arr[i-1].y+16;
+    const lim=H-4;for(let i=arr.length-1;i>=0;i--){if(arr[i].y>lim)arr[i].y=lim;if(i>0&&arr[i-1].y>arr[i].y-16)arr[i-1].y=arr[i].y-16;}
+    arr.forEach(l=>{const xx=si===0?x[0]-6:x[si]+nw+(si===2?6:5);g+=`<text class="nl" x="${xx}" y="${l.y}"${si===0?' text-anchor="end"':''}>${esc(l.t)}</text>`;});});
+  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=g;
+  $$('#sv [data-q]').forEach(el=>{const go=()=>{sel=JSON.parse(el.dataset.q);draw();table();list(true);};el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+}
+function table(){
+  const S=pool(),R=ST[1],F=ST[2];
+  let h='<thead><tr><th>RAG use</th>'+F.cats.map(f=>`<th>${esc(F.lab[f])}</th>`).join('')+'<th>Total</th></tr></thead><tbody>';
+  R.cats.forEach(r=>{const rs=S.filter(s=>s.rag===r);h+=`<tr><th scope="row"><span class="key" style="background:${RAGC[r]}"></span>${esc(R.lab[r])}</th>`+F.cats.map(f=>{const n=rs.filter(s=>s.ft===f).length;const on=sel.type==='link'&&sel.s===1&&sel.a===r&&sel.b===f;
+    return `<td><button type="button" class="cell${on?' on':''}" ${n?'':'disabled'} data-q='${JSON.stringify({type:'link',s:1,a:r,b:f}).replace(/'/g,'&#39;')}'>${n}</button></td>`;}).join('')+`<td class="tot">${rs.length}</td></tr>`;});
+  h+='</tbody>';$('#ct').innerHTML=h;
+  $$('#ct button').forEach(b=>b.addEventListener('click',()=>{sel=JSON.parse(b.dataset.q);draw();table();list(true);}));
+}
+function list(sc){const it=itemsFor(sel);showList(title(sel),null,it,sc);}
+function all(){draw();table();list(false);}
+onScope=all;
+const ro=new ResizeObserver(()=>{if(ALL.length)draw();});ro.observe(fig);
+boot([],all);
+
+}</script>
+</body>
+</html>

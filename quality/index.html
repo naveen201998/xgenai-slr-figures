@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quality and Evidence</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a journal's interactive supplement, read by reviewers and clinicians
+   IDEA the printed figure of the paper, made explorable: every mark opens the studies behind it
+   PICTURE the paper's own chart, drawn large, with the study list beside it
+   COLOUR white or near-black ground, black ink, one validated blue leading, grey for not reported
+   TYPE Schibsted Grotesk 800 titles + Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3, sticky study list 1/3; phone: title, filter, chart, list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151617);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5a5d61,#a9adb2);
+--rule:light-dark(#e2e4e7,#2e3134);--soft:light-dark(#f3f5f7,#1e2023);--hover:light-dark(#e9eef5,#262a30);
+--accent:light-dark(#1b64be,#519ced);--fillc:light-dark(#257de0,#338ced);--nr:light-dark(#a6acb3,#5d6369);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--q3:light-dark(#0e3d7e,#84b9f3);--q2:light-dark(#2370cd,#338ced);--q1:light-dark(#84b9f3,#1757ac);
+--seqhi:light-dark(#0e3d7e,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.src{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:24em}
+.lede{margin:12px 0 0;max-width:62em;color:var(--ink2);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--rule);font-weight:700}
+.seg b{font-weight:inherit;color:var(--ink2);margin-left:4px}
+.lbl{font-size:14px;color:var(--ink2)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 360px}}
+.panel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;max-height:min(78vh,720px)}
+@media(min-width:980px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);align-self:start}}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+.ph h2{margin:0;font-size:17px;line-height:1.3}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.list{list-style:none;margin:0;padding:4px 0;overflow:auto}
+.st{padding:10px 16px;border-bottom:1px solid var(--rule)}
+.st:last-child{border-bottom:0}
+.st-h{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--ink2)}
+.no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+a.ttl:hover{text-decoration:underline;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);border:1px solid var(--rule)}
+.chip.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:18px 16px;color:var(--ink2);font-size:15px}
+.h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.notes{border-top:1px solid var(--rule)}
+.notes .cols{display:grid;gap:8px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.notes p,.notes li{font-size:15px;color:var(--ink2);margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes h2{font-size:17px;margin:0 0 8px}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--rule)}
+.foot p{margin:0 0 6px;max-width:70em}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav span{color:var(--ink);font-weight:700}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip b{font-size:15px}
+.scroll{overflow-x:auto}
+.err{padding:20px;border:1px solid var(--rule);border-radius:10px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* bar rows */
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "track track";gap:3px 10px;align-items:end;border:0;background:transparent;text-align:left;padding:6px 8px 8px;border-radius:7px;cursor:pointer;width:100%}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--hover);box-shadow:inset 3px 0 0 var(--accent)}
+.row .lab{grid-area:lab;font-size:14px;line-height:1.25}
+.track{grid-area:track;height:12px;position:relative;background:var(--soft);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--fillc);border-radius:0 4px 4px 0;min-width:2px}
+.fill.nr{background:var(--nr)}
+.val{grid-area:val;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.val small{color:var(--ink2);font-size:13px}
+
+.two{display:grid;gap:30px 48px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hist{display:flex;align-items:flex-end;gap:4px;height:220px;border-bottom:1px solid var(--ink2);padding-top:22px}
+.hb{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border:0;background:transparent;cursor:pointer;padding:0;position:relative;border-radius:4px 4px 0 0}
+.hb:hover{background:var(--hover)}.hb.on{background:var(--hover);box-shadow:inset 0 -3px 0 var(--accent)}.hb:disabled{cursor:default}
+.hc{width:78%;border-radius:4px 4px 0 0;min-height:0}
+.hv{font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.hx{position:absolute;bottom:-22px;font-size:13px;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:30px;font-size:13px;color:var(--ink2)}
+#crit+.legend{margin-top:12px}
+.k{display:inline-block;width:11px;height:11px;border-radius:2px;margin-left:4px}
+.cr{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;min-height:34px}
+.cl{font-size:14px}.cv{font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.cb{display:flex;gap:2px;height:18px}
+.sg{border:0;padding:0;height:100%;cursor:pointer;min-width:3px}.sg:first-child{border-radius:4px 0 0 4px}.sg:last-child{border-radius:0 4px 4px 0}
+.sg:hover{filter:brightness(1.12)}.sg.on{outline:2px solid var(--ink);outline-offset:1px}
+.tbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:36px 0 12px}
+.tbar input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:min(100%,260px)}
+.clr{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+.qt{border-collapse:collapse;font-size:14px;min-width:980px;width:100%}
+.qt th{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--ink2);text-align:left;padding:0}
+.sh{border:0;background:transparent;cursor:pointer;font-weight:600;font-size:13px;padding:8px 6px;white-space:nowrap;color:var(--ink)}
+.sh:hover{background:var(--hover)}.sh.on{color:var(--accent)}
+.qt td{border-bottom:1px solid var(--rule);padding:7px 6px;vertical-align:top}
+.qt .nm{font-variant-numeric:tabular-nums;white-space:nowrap}.qt .b{font-weight:700}
+.sd{min-width:22em}.sd a{color:var(--ink);text-decoration:none;display:block;line-height:1.35}.sd a:hover{color:var(--accent);text-decoration:underline}
+.who{display:block;font-size:13px;color:var(--ink2)}
+abbr{text-decoration:none;cursor:help}
+.ce{text-align:center}
+.dt{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--q3);vertical-align:-1px}
+.dy{background:var(--q3)}.dp{background:linear-gradient(90deg,var(--q3) 50%,transparent 50%)}.dn{background:transparent;border-color:var(--ink2)}</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<nav class="nav" id="nav" aria-label="Interactive figures"></nav>
+<p class="src">Interactive version of Table 8 and Supplementary Table S1 (quality assessment and classifications)</p>
+<h1>80 of the 123 studies are of high quality, with a mean score of 6.65 out of 8</h1>
+<p class="lede">Each study was scored on eight criteria (1 = yes, 0.5 = partly, 0 = no). Select a score bar or a criterion to filter the table, or sort the table by any column.</p>
+<div class="bar"><span class="lbl" id="scopeLbl">Studies shown</span><div class="seg" id="scope" role="group" aria-labelledby="scopeLbl">
+<button type="button" data-s="all" aria-pressed="true">All<b id="nAll"></b></button>
+<button type="button" data-s="direct" aria-pressed="false">Direct evidence on surveillance<b id="nDir"></b></button>
+<button type="button" data-s="transferable" aria-pressed="false">Transferable evidence<b id="nTra"></b></button>
+</div></div>
+</div></header>
+<main class="band"><div class="wrap"><div class="two">
+<div><h2 class="h2">Distribution of total scores</h2><p class="sub" id="qsum"></p><div class="hist" id="hist"></div><div class="legend" id="hl"></div></div>
+<div><h2 class="h2">Scores on each criterion</h2><p class="sub">Share of studies scoring yes, partly or no.</p><div id="crit"></div><div class="legend"><span class="k" style="background:var(--q3)"></span>Yes (1)<span class="k" style="background:var(--q2)"></span>Partly (0.5)<span class="k" style="background:var(--q1)"></span>No (0)</div></div>
+</div>
+<div class="tbar"><h2 class="h2" style="margin:0">Included studies</h2><span class="lbl" id="tn"></span><button type="button" class="clr" id="clr" hidden>Clear filter</button>
+<label class="lbl" for="tq">Find</label><input id="tq" type="search" placeholder="Author, title or number" autocomplete="off"></div>
+<div class="scroll"><table class="qt" id="qt"></table></div></div></main>
+<section class="band notes"><div class="wrap"><div class="cols"><div><h2>Codes in the table</h2><p>Evidence: D-E direct, empirical; D-N direct, non-empirical; T transferable. Device: DS documented device status; RP research prototype; AH adjacent healthcare application. Fidelity evidence: F demonstrated faithfulness; E clinician or expert evaluation; S source citation; P plausibility only; N none reported.</p></div>
+<div><h2>How the scores were given</h2><p>Criteria C1 to C8 were adapted from Dybå and Dingsøyr (2008) and scored with the written anchors in Table 4 of the paper, by one assessor working from each study's extraction record. Filled dot: yes (1); half dot: partly (0.5); open dot: no (0). Hover a criterion heading for its question.</p></div></div></div></section>
+<footer class="band foot"><div class="wrap">
+<p>Interactive supplementary figure for: Naveen Sihag, Kshitij Sharma and Eleni Chatzidaki. Explainable generative AI for trustworthy, post-market-safe AI-enabled medical devices: a systematic literature review.</p>
+<p>Data: the 123 included studies, numbered as in Supplementary Table S1. The full coding of every study is in the Supplementary Data workbook (sheets "Coding sheet", "Quality assessment" and "Code lists"). Percentages are of the studies shown.</p>
+</div></footer>
+<div id="tip" role="status" aria-live="polite"></div>
+<script>{
+const PAGE="quality";const NAV=[["landscape", "GenAI landscape", "../landscape/"], ["flow", "RAG and fine-tuning", "../flow/"], ["explain", "Explainability map", "../explain/"], ["heatmap", "Method by user", "../heatmap/"], ["interaction", "Human–AI interaction", "../interaction/"], ["quality", "Quality and evidence", "../quality/"]];
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EV={'T':'Transferable','D-E':'Direct, empirical','D-N':'Direct, non-empirical'};
+const DEV={DS:'Documented device status',RP:'Research prototype',AH:'Adjacent healthcare application'};
+const FID={F:'Demonstrated faithfulness',E:'Clinician or expert evaluation',S:'Source citation',P:'Plausibility only',N:'None reported'};
+let ALL=[],META={},scope='all',onScope=()=>{};
+const pool=()=>ALL.filter(s=>scope==='all'||(scope==='direct'?s.ev!=='T':s.ev==='T'));
+const pct=(n,N)=>N?Math.round(100*n/N):0;
+const fmt=n=>(Math.round(n*10)/10).toString();
+function chipsFor(s){
+  const c=[`<span class="chip${s.ev!=='T'?' d':''}">${esc(EV[s.ev])}</span>`,`<span class="chip">${esc(DEV[s.dev])}</span>`,
+    `<span class="chip">Fidelity evidence: ${esc(FID[s.fid].toLowerCase())}</span>`,`<span class="chip">Quality ${fmt(s.tot)} of 8 (${esc(s.qcat.toLowerCase())})</span>`];
+  return c.join('');
+}
+function studyLi(s){
+  const t=s.url?`<a class="ttl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:`<span class="ttl">${esc(s.title)}</span>`;
+  return `<li class="st"><div class="st-h"><span class="no">No. ${s.no}</span><span>${esc(s.label)}</span></div>${t}<div class="chips">${chipsFor(s)}</div></li>`;
+}
+function showList(title,note,items,scrollTo){
+  const p=$('#panel');
+  const N=pool().length;
+  p.querySelector('h2').textContent=title;
+  p.querySelector('.ph p').textContent=note||`${items.length} of ${N} studies (${pct(items.length,N)}%)`;
+  const ul=p.querySelector('.list');
+  ul.innerHTML=items.length?items.slice().sort((a,b)=>a.no-b.no).map(studyLi).join(''):'<li class="empty">No studies in this group for the selection above.</li>';
+  ul.scrollTop=0;
+  if(scrollTo&&window.innerWidth<980){const r=p.getBoundingClientRect();if(r.top>window.innerHeight*0.6)p.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function tipInit(){
+  const tip=$('#tip');
+  const show=(el,x,y)=>{tip.innerHTML=el.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;
+    let L=x+14,T=y+14;if(L+w>window.innerWidth-8)L=x-w-14;if(T+h>window.innerHeight-8)T=y-h-14;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px';};
+  document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&e.pointerType!=='touch')show(el,e.clientX,e.clientY);else tip.style.opacity=0;});
+  document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();show(el,r.left+Math.min(r.width,160),r.top);}else tip.style.opacity=0;});
+  document.addEventListener('focusout',()=>{tip.style.opacity=0;});
+  window.addEventListener('scroll',()=>{tip.style.opacity=0;},{passive:true});
+}
+function scopeInit(){
+  $('#nAll').textContent=ALL.length;$('#nDir').textContent=ALL.filter(s=>s.ev!=='T').length;$('#nTra').textContent=ALL.filter(s=>s.ev==='T').length;
+  $$('#scope button').forEach(b=>b.addEventListener('click',()=>{scope=b.dataset.s;$$('#scope button').forEach(x=>x.setAttribute('aria-pressed',x===b));onScope();}));
+}
+function navInit(){
+  const nav=$('#nav');if(!nav)return;
+  nav.innerHTML=NAV.map(([slug,name,url])=>slug===PAGE?`<span aria-current="page">${esc(name)}</span>`:(url?`<a href="${esc(url)}">${esc(name)}</a>`:'')).join('');
+  if(!NAV.some(n=>n[2]))nav.remove();
+}
+function rowHTML(id,label,n,N,isNR,tipExtra){
+  const w=N?100*n/N:0;
+  return `<button type="button" class="row" data-id="${esc(id)}" aria-pressed="false" data-tip="<b>${n}</b> of ${N} studies (${pct(n,N)}%)<br>${esc(esc(label))}${tipExtra||''}"><span class="lab">${esc(label)}</span><span class="track"><span class="fill${isNR?' nr':''}" style="width:${w.toFixed(2)}%"></span></span><span class="val">${n} <small>(${pct(n,N)}%)</small></span></button>`;
+}
+function boot(extra,init){
+  tipInit();navInit();
+  const files=['studies.json'].concat(extra||[]);
+  Promise.all(files.map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json();}))).then(res=>{
+    ALL=res[0].studies;META=res[0];scopeInit();init(res.slice(1));
+  }).catch(e=>{const m=$('main');if(m)m.innerHTML='<div class="wrap"><p class="err">The study data could not be loaded. Please reload the page.</p></div>';console.error(e);});
+}
+
+const CN=['Research problem','Objectives','Context','Design','Methods','Analysis','Findings','Contribution'];
+const CQ=['Is the research problem clearly addressed?','Are the research objectives clearly articulated?','Is the context (device type, data source, jurisdiction) described in sufficient detail?','Was the research design suitable for the aims of the study?','Are the research methods (data, subjects/devices, analysis) clearly defined?','Were rigorous data analysis techniques employed?','Are the research findings presented clearly?','Does the study offer valuable contributions to research or regulatory practice?'];
+const CATC={High:'var(--q3)',Moderate:'var(--q2)',Low:'var(--q1)'};
+let filt=null,sortK='no',sortD=1;
+function hist(){
+  const S=pool(),N=S.length;const vals=[];for(let v=0;v<=8;v+=.5)vals.push(v);
+  const lo=Math.min(...S.map(s=>s.tot),8),shown=vals.filter(v=>v>=Math.min(lo,2));
+  const cnt=v=>S.filter(s=>s.tot===v).length;const mx=Math.max(1,...shown.map(cnt));
+  const mean=N?S.reduce((a,s)=>a+s.tot,0)/N:0;const sorted=S.map(s=>s.tot).sort((a,b)=>a-b);const med=N?(N%2?sorted[(N-1)/2]:(sorted[N/2-1]+sorted[N/2])/2):0;
+  const c=k=>S.filter(s=>s.qcat===k).length;
+  $('#qsum').textContent=`Mean ${mean.toFixed(2)}, median ${fmt(med)}. High ${c('High')} (${pct(c('High'),N)}%), moderate ${c('Moderate')} (${pct(c('Moderate'),N)}%), low ${c('Low')} (${pct(c('Low'),N)}%).`;
+  $('#hist').innerHTML=shown.map(v=>{const n=cnt(v),cat=v>=6.5?'High':v>=5?'Moderate':'Low';const on=filt&&filt.type==='tot'&&filt.v===v;
+    return `<button type="button" class="hb${on?' on':''}" data-v="${v}" ${n?'':'disabled'} data-tip="<b>${n}</b> studies scored ${fmt(v)}<br>${cat} quality"><span class="hv">${n||''}</span><span class="hc" style="height:${(100*n/mx).toFixed(1)}%;background:${CATC[cat]}"></span><span class="hx">${Number.isInteger(v)?v:''}</span></button>`;}).join('');
+  $('#hl').innerHTML=`<span class="k" style="background:var(--q3)"></span>High (6.5 to 8)<span class="k" style="background:var(--q2)"></span>Moderate (5 to 6)<span class="k" style="background:var(--q1)"></span>Low (4.5 or below)`;
+  $$('#hist .hb').forEach(b=>b.addEventListener('click',()=>{filt={type:'tot',v:+b.dataset.v};draw();}));
+}
+function crit(){
+  const S=pool(),N=S.length;
+  $('#crit').innerHTML=CN.map((c,i)=>{const y=S.filter(s=>s.q[i]===1).length,p=S.filter(s=>s.q[i]===.5).length,n=S.filter(s=>s.q[i]===0).length;
+    const seg=(k,v,col)=>{const on=filt&&filt.type==='c'&&filt.i===i&&filt.v===v;return k?`<button type="button" class="sg${on?' on':''}" style="width:${(100*k/N).toFixed(2)}%;background:${col}" data-i="${i}" data-v="${v}" data-tip="<b>${k}</b> studies (${pct(k,N)}%) scored ${v===1?'yes':v===.5?'partly':'no'}<br>C${i+1}. ${esc(esc(CQ[i]))}" aria-label="C${i+1} ${v}: ${k}"></button>`:'';};
+    return `<div class="cr"><span class="cl">C${i+1} ${esc(c)}</span><span class="cb">${seg(y,1,'var(--q3)')}${seg(p,.5,'var(--q2)')}${seg(n,0,'var(--q1)')}</span><span class="cv">${pct(y,N)}%</span></div>`;}).join('');
+  $$('#crit .sg').forEach(b=>b.addEventListener('click',()=>{filt={type:'c',i:+b.dataset.i,v:+b.dataset.v};draw();}));
+}
+const COLS=[['no','No.'],['label','Study'],['ev','Evidence'],['dev','Device'],['fid','Fidelity'],...CN.map((c,i)=>['c'+i,'C'+(i+1)]),['tot','Total'],['qcat','Category']];
+function val(s,k){if(k[0]==='c'&&k.length===2)return s.q[+k[1]];if(k==='qcat')return {High:3,Moderate:2,Low:1}[s.qcat];return s[k];}
+function dot(v){return `<span class="dt d${v===1?'y':v===.5?'p':'n'}" aria-label="${v}" title="${v}"></span>`;}
+function table(){
+  let S=pool();const q=$('#tq').value.trim().toLowerCase();
+  if(filt&&filt.type==='tot')S=S.filter(s=>s.tot===filt.v);
+  if(filt&&filt.type==='c')S=S.filter(s=>s.q[filt.i]===filt.v);
+  if(q)S=S.filter(s=>String(s.no)===q||s.label.toLowerCase().includes(q)||s.title.toLowerCase().includes(q));
+  S=S.slice().sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x<y?-1:x>y?1:a.no-b.no)*sortD;});
+  const fl=filt?(filt.type==='tot'?`total score ${fmt(filt.v)}`:`C${filt.i+1} ${CN[filt.i].toLowerCase()} scored ${filt.v===1?'yes':filt.v===.5?'partly':'no'}`):'';
+  $('#tn').textContent=`${S.length} of ${pool().length} studies${fl?', '+fl:''}`;$('#clr').hidden=!filt;
+  $('#qt').innerHTML='<thead><tr>'+COLS.map(([k,t])=>`<th><button type="button" class="sh${sortK===k?' on':''}" data-k="${k}" ${k[0]==='c'&&k.length===2?`title="${esc(CQ[+k[1]])}"`:''}>${esc(t)}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`).join('')+'</tr></thead><tbody>'+
+    S.map(s=>`<tr><td class="nm">${s.no}</td><td class="sd"><span class="who">${esc(s.label)}</span>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:esc(s.title)}</td><td><abbr title="${esc(EV[s.ev])}">${esc(s.ev)}</abbr></td><td><abbr title="${esc(DEV[s.dev])}">${esc(s.dev)}</abbr></td><td><abbr title="${esc(FID[s.fid])}">${esc(s.fid)}</abbr></td>`+
+    s.q.map(v=>`<td class="ce">${dot(v)}</td>`).join('')+`<td class="nm b">${fmt(s.tot)}</td><td>${esc(s.qcat)}</td></tr>`).join('')+'</tbody>';
+  $$('#qt .sh').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=(k==='tot'||k==='qcat')?-1:1;}table();}));
+}
+function draw(){hist();crit();table();}
+$('#clr').addEventListener('click',()=>{filt=null;draw();});
+$('#tq').addEventListener('input',table);
+onScope=()=>{filt=null;draw();};
+boot([],draw);
+
+}</script>
+</body>
+</html>

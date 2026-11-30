@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Explainability Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.6/standalone/umd/vis-network.min.js"></script>
+<style>
+/* VOICE work: a journal's interactive supplement, read by reviewers and clinicians
+   IDEA the printed figure of the paper, made explorable: every mark opens the studies behind it
+   PICTURE the paper's own chart, drawn large, with the study list beside it
+   COLOUR white or near-black ground, black ink, one validated blue leading, grey for not reported
+   TYPE Schibsted Grotesk 800 titles + Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3, sticky study list 1/3; phone: title, filter, chart, list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151617);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5a5d61,#a9adb2);
+--rule:light-dark(#e2e4e7,#2e3134);--soft:light-dark(#f3f5f7,#1e2023);--hover:light-dark(#e9eef5,#262a30);
+--accent:light-dark(#1b64be,#519ced);--fillc:light-dark(#257de0,#338ced);--nr:light-dark(#a6acb3,#5d6369);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--q3:light-dark(#0e3d7e,#84b9f3);--q2:light-dark(#2370cd,#338ced);--q1:light-dark(#84b9f3,#1757ac);
+--seqhi:light-dark(#0e3d7e,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.src{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:24em}
+.lede{margin:12px 0 0;max-width:62em;color:var(--ink2);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--rule);font-weight:700}
+.seg b{font-weight:inherit;color:var(--ink2);margin-left:4px}
+.lbl{font-size:14px;color:var(--ink2)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 360px}}
+.panel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;max-height:min(78vh,720px)}
+@media(min-width:980px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);align-self:start}}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+.ph h2{margin:0;font-size:17px;line-height:1.3}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.list{list-style:none;margin:0;padding:4px 0;overflow:auto}
+.st{padding:10px 16px;border-bottom:1px solid var(--rule)}
+.st:last-child{border-bottom:0}
+.st-h{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--ink2)}
+.no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+a.ttl:hover{text-decoration:underline;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);border:1px solid var(--rule)}
+.chip.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:18px 16px;color:var(--ink2);font-size:15px}
+.h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.notes{border-top:1px solid var(--rule)}
+.notes .cols{display:grid;gap:8px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.notes p,.notes li{font-size:15px;color:var(--ink2);margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes h2{font-size:17px;margin:0 0 8px}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--rule)}
+.foot p{margin:0 0 6px;max-width:70em}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav span{color:var(--ink);font-weight:700}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip b{font-size:15px}
+.scroll{overflow-x:auto}
+.err{padding:20px;border:1px solid var(--rule);border-radius:10px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* bar rows */
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "track track";gap:3px 10px;align-items:end;border:0;background:transparent;text-align:left;padding:6px 8px 8px;border-radius:7px;cursor:pointer;width:100%}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--hover);box-shadow:inset 3px 0 0 var(--accent)}
+.row .lab{grid-area:lab;font-size:14px;line-height:1.25}
+.track{grid-area:track;height:12px;position:relative;background:var(--soft);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--fillc);border-radius:0 4px 4px 0;min-width:2px}
+.fill.nr{background:var(--nr)}
+.val{grid-area:val;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.val small{color:var(--ink2);font-size:13px}
+
+.dims{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dim{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:7px 12px;min-height:38px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.dim:hover{background:var(--hover)}.dim[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.tools input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:min(100%,300px)}
+.net{height:clamp(420px,62vh,640px);border:1px solid var(--rule);border-radius:12px;background:var(--bg);touch-action:none}
+.bpanels{display:grid;gap:26px 34px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:26px}
+.pt{margin:0 0 6px;font-size:16px;line-height:1.3;display:flex;align-items:center;gap:8px}
+.prof{margin:10px 0 0;font-size:14px}.prof dt{font-weight:700;margin-top:8px}.prof dd{margin:2px 0 0;color:var(--ink2)}</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<nav class="nav" id="nav" aria-label="Interactive figures"></nav>
+<p class="src">Interactive version of Figure 5 with Tables 9 and 12 (explainability and trustworthiness characteristics)</p>
+<h1>Explainability is central in 103 studies, yet half report no evaluation of their explanations</h1>
+<p class="lede">Grey dots are studies; coloured hubs are shared categories, larger when more studies share them. Choose up to three characteristics, then select a hub or a study.</p>
+<div class="bar"><span class="lbl" id="scopeLbl">Studies shown</span><div class="seg" id="scope" role="group" aria-labelledby="scopeLbl">
+<button type="button" data-s="all" aria-pressed="true">All<b id="nAll"></b></button>
+<button type="button" data-s="direct" aria-pressed="false">Direct evidence on surveillance<b id="nDir"></b></button>
+<button type="button" data-s="transferable" aria-pressed="false">Transferable evidence<b id="nTra"></b></button>
+</div></div>
+</div></header>
+<main class="band"><div class="wrap main"><section aria-label="Literature map">
+<div class="dims" id="dims" role="group" aria-label="Characteristics shown"></div>
+<div class="tools"><label class="lbl" for="q">Find a study</label><input id="q" type="search" placeholder="Author, title or number" autocomplete="off"><span class="lbl" id="qn"></span></div>
+<div class="net" id="net" aria-label="Network of studies and categories"></div>
+<div id="bars" class="bpanels"></div></section><aside class="panel" id="panel" aria-live="polite"><div class="ph"><h2>Studies</h2><p></p></div><ul class="list"></ul></aside></div></main>
+<section class="band notes"><div class="wrap"><div class="cols"><div><h2>Where the categories come from</h2><p>XAI focus, fidelity rating, model transparency, user-facing explanation, regulatory explanation support, human oversight, auditability and premarket evidence are the coded categorical fields shown in Figure 5. NR means not reported.</p>
+<p>Fidelity evidence is the type of evidence defined in Table 3 of the paper, with the strongest type recorded for each study. Device status also follows Table 3.</p></div>
+<div><h2>Explanation methods</h2><p>Methods are keyword occurrences in the coded Explanation Type field, as in Table 9: <code>SHAP</code>, <code>LIME</code>, <code>saliency</code> or <code>Grad-CAM</code>, <code>counterfactual</code>, <code>attention</code>, <code>citation</code>, <code>concept</code>, <code>rule-based</code>. A study can use several. Drag the map to move it, scroll or pinch to zoom.</p></div></div></div></section>
+<footer class="band foot"><div class="wrap">
+<p>Interactive supplementary figure for: Naveen Sihag, Kshitij Sharma and Eleni Chatzidaki. Explainable generative AI for trustworthy, post-market-safe AI-enabled medical devices: a systematic literature review.</p>
+<p>Data: the 123 included studies, numbered as in Supplementary Table S1. The full coding of every study is in the Supplementary Data workbook (sheets "Coding sheet", "Quality assessment" and "Code lists"). Percentages are of the studies shown.</p>
+</div></footer>
+<div id="tip" role="status" aria-live="polite"></div>
+<script>{
+const PAGE="explain";const NAV=[["landscape", "GenAI landscape", "../landscape/"], ["flow", "RAG and fine-tuning", "../flow/"], ["explain", "Explainability map", "../explain/"], ["heatmap", "Method by user", "../heatmap/"], ["interaction", "Human–AI interaction", "../interaction/"], ["quality", "Quality and evidence", "../quality/"]];
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EV={'T':'Transferable','D-E':'Direct, empirical','D-N':'Direct, non-empirical'};
+const DEV={DS:'Documented device status',RP:'Research prototype',AH:'Adjacent healthcare application'};
+const FID={F:'Demonstrated faithfulness',E:'Clinician or expert evaluation',S:'Source citation',P:'Plausibility only',N:'None reported'};
+let ALL=[],META={},scope='all',onScope=()=>{};
+const pool=()=>ALL.filter(s=>scope==='all'||(scope==='direct'?s.ev!=='T':s.ev==='T'));
+const pct=(n,N)=>N?Math.round(100*n/N):0;
+const fmt=n=>(Math.round(n*10)/10).toString();
+function chipsFor(s){
+  const c=[`<span class="chip${s.ev!=='T'?' d':''}">${esc(EV[s.ev])}</span>`,`<span class="chip">${esc(DEV[s.dev])}</span>`,
+    `<span class="chip">Fidelity evidence: ${esc(FID[s.fid].toLowerCase())}</span>`,`<span class="chip">Quality ${fmt(s.tot)} of 8 (${esc(s.qcat.toLowerCase())})</span>`];
+  return c.join('');
+}
+function studyLi(s){
+  const t=s.url?`<a class="ttl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:`<span class="ttl">${esc(s.title)}</span>`;
+  return `<li class="st"><div class="st-h"><span class="no">No. ${s.no}</span><span>${esc(s.label)}</span></div>${t}<div class="chips">${chipsFor(s)}</div></li>`;
+}
+function showList(title,note,items,scrollTo){
+  const p=$('#panel');
+  const N=pool().length;
+  p.querySelector('h2').textContent=title;
+  p.querySelector('.ph p').textContent=note||`${items.length} of ${N} studies (${pct(items.length,N)}%)`;
+  const ul=p.querySelector('.list');
+  ul.innerHTML=items.length?items.slice().sort((a,b)=>a.no-b.no).map(studyLi).join(''):'<li class="empty">No studies in this group for the selection above.</li>';
+  ul.scrollTop=0;
+  if(scrollTo&&window.innerWidth<980){const r=p.getBoundingClientRect();if(r.top>window.innerHeight*0.6)p.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function tipInit(){
+  const tip=$('#tip');
+  const show=(el,x,y)=>{tip.innerHTML=el.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;
+    let L=x+14,T=y+14;if(L+w>window.innerWidth-8)L=x-w-14;if(T+h>window.innerHeight-8)T=y-h-14;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px';};
+  document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&e.pointerType!=='touch')show(el,e.clientX,e.clientY);else tip.style.opacity=0;});
+  document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();show(el,r.left+Math.min(r.width,160),r.top);}else tip.style.opacity=0;});
+  document.addEventListener('focusout',()=>{tip.style.opacity=0;});
+  window.addEventListener('scroll',()=>{tip.style.opacity=0;},{passive:true});
+}
+function scopeInit(){
+  $('#nAll').textContent=ALL.length;$('#nDir').textContent=ALL.filter(s=>s.ev!=='T').length;$('#nTra').textContent=ALL.filter(s=>s.ev==='T').length;
+  $$('#scope button').forEach(b=>b.addEventListener('click',()=>{scope=b.dataset.s;$$('#scope button').forEach(x=>x.setAttribute('aria-pressed',x===b));onScope();}));
+}
+function navInit(){
+  const nav=$('#nav');if(!nav)return;
+  nav.innerHTML=NAV.map(([slug,name,url])=>slug===PAGE?`<span aria-current="page">${esc(name)}</span>`:(url?`<a href="${esc(url)}">${esc(name)}</a>`:'')).join('');
+  if(!NAV.some(n=>n[2]))nav.remove();
+}
+function rowHTML(id,label,n,N,isNR,tipExtra){
+  const w=N?100*n/N:0;
+  return `<button type="button" class="row" data-id="${esc(id)}" aria-pressed="false" data-tip="<b>${n}</b> of ${N} studies (${pct(n,N)}%)<br>${esc(esc(label))}${tipExtra||''}"><span class="lab">${esc(label)}</span><span class="track"><span class="fill${isNR?' nr':''}" style="width:${w.toFixed(2)}%"></span></span><span class="val">${n} <small>(${pct(n,N)}%)</small></span></button>`;
+}
+function boot(extra,init){
+  tipInit();navInit();
+  const files=['studies.json'].concat(extra||[]);
+  Promise.all(files.map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json();}))).then(res=>{
+    ALL=res[0].studies;META=res[0];scopeInit();init(res.slice(1));
+  }).catch(e=>{const m=$('main');if(m)m.innerHTML='<div class="wrap"><p class="err">The study data could not be loaded. Please reload the page.</p></div>';console.error(e);});
+}
+
+const DIMS=[
+ {k:'xm',t:'Explanation method (Table 9)',multi:1,none:'None of the listed methods',cats:['SHAP (feature attribution)','LIME (feature attribution)','Saliency / Grad-CAM','Counterfactual explanation','Attention-based explanation','Citation / evidence-grounding','Concept-based explanation','Rule-based explanation']},
+ {k:'fid',t:'Fidelity evidence (Table 12)',cats:['F','E','S','P','N'],lab:FID,nr:['N']},
+ {k:'focus',t:'XAI focus',cats:['Central','Partial','Background']},
+ {k:'fidr',t:'Explanation fidelity rating (original coding)',cats:['High','Moderate','Low','NR'],nr:['NR']},
+ {k:'transp',t:'Model transparency',cats:['High','Moderate','Low','NR'],nr:['NR']},
+ {k:'uf',t:'User-facing explanation',cats:['Implemented','Partial / Planned','Not Implemented','NR'],nr:['NR']},
+ {k:'reg',t:'Regulatory explanation support',cats:['High','Moderate','Partial','Low','NR'],nr:['NR']},
+ {k:'hov',t:'Human oversight level',cats:['Mandatory','High','Moderate','Low','NR'],nr:['NR']},
+ {k:'aud',t:'Auditability',cats:['High','Moderate','Partial','Low','NR'],nr:['NR']},
+ {k:'prem',t:'Premarket evidence provided',cats:['Partial','No','NR'],nr:['NR']},
+ {k:'dev',t:'Device status',cats:['DS','RP','AH'],lab:DEV}];
+const SLOT=['--s1','--s2','--s3'];
+let active=['xm','fid'],DET=null,net=null,sel={type:'hub',k:'fid',c:'N'};
+const D=k=>DIMS.find(d=>d.k===k);
+const L=(d,c)=>d.lab?d.lab[c]:c;
+const member=(d,s,c)=>d.multi?(c===d.none?s[d.k].length===0:s[d.k].includes(c)):s[d.k]===c;
+const cats=d=>d.multi?d.cats.concat([d.none]):d.cats;
+function col(v){const p=document.createElement('span');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c;}
+function dimsUI(){
+  $('#dims').innerHTML=DIMS.map(d=>{const i=active.indexOf(d.k);return `<button type="button" class="dim" aria-pressed="${i>=0}" data-k="${d.k}">${i>=0?`<span class="sw" style="background:var(${SLOT[i]})"></span>`:''}${esc(d.t)}</button>`;}).join('');
+  $$('#dims .dim').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;const i=active.indexOf(k);
+    if(i>=0){if(active.length>1)active.splice(i,1);}else{active.push(k);if(active.length>3)active.shift();}
+    if(sel.type==='hub'&&!active.includes(sel.k)){const d=D(active[0]);sel={type:'hub',k:d.k,c:cats(d)[0]};}
+    dimsUI();build();bars();showSel(false);}));
+}
+function bars(){
+  const S=pool(),N=S.length;
+  $('#bars').innerHTML=active.map((k,i)=>{const d=D(k);return `<div class="pn"><h2 class="pt"><span class="sw" style="background:var(${SLOT[i]})"></span>${esc(d.t)}</h2><div class="rows">`+
+    cats(d).map(c=>rowHTML(k+'|'+c,L(d,c),S.filter(s=>member(d,s,c)).length,N,c===d.none||(d.nr||[]).includes(c))).join('')+'</div></div>';}).join('');
+  $$('#bars .row').forEach(b=>b.addEventListener('click',()=>{const [k,c]=b.dataset.id.split(/\|(.*)/s);sel={type:'hub',k,c};showSel(true);}));
+  markRows();
+}
+function markRows(){$$('#bars .row').forEach(b=>b.setAttribute('aria-pressed',sel.type==='hub'&&b.dataset.id===sel.k+'|'+sel.c));}
+function build(){
+  if(!window.vis){$('#net').innerHTML='<p class="err">The map needs the vis-network library, which could not load. The bars below show the same counts.</p>';return;}
+  const S=pool(),ink=col('--ink'),ink2=col('--ink2'),bg=col('--bg'),nr=col('--nr'),acc=col('--accent'),rule=col('--rule');
+  const nodes=[],edges=[];
+  S.forEach(s=>nodes.push({id:'p'+s.no,label:'',title:undefined,shape:'dot',size:5,color:{background:nr,border:nr,highlight:{background:acc,border:acc},hover:{background:acc,border:acc}},s}));
+  active.forEach((k,i)=>{const d=D(k),c=col(SLOT[i]);cats(d).forEach(cat=>{const m=S.filter(s=>member(d,s,cat));if(!m.length)return;const id='h|'+k+'|'+cat;
+    nodes.push({id,label:`${L(d,cat)} (${m.length})`,shape:'dot',size:9+Math.sqrt(m.length)*3.2,color:{background:c,border:c,highlight:{background:c,border:ink},hover:{background:c,border:ink}},
+      font:{color:ink,size:21,face:'Schibsted Grotesk, system-ui, sans-serif',strokeWidth:5,strokeColor:bg},mass:2+m.length/12,hub:{k,c:cat}});
+    m.forEach(s=>edges.push({from:'p'+s.no,to:id,color:{color:c,opacity:.28,highlight:c,hover:c},width:1}));});});
+  const data={nodes:new vis.DataSet(nodes),edges:new vis.DataSet(edges)};
+  if(net)net.destroy();
+  net=new vis.Network($('#net'),data,{autoResize:true,interaction:{hover:true,tooltipDelay:120,navigationButtons:false,zoomView:true},
+    physics:{solver:'forceAtlas2Based',forceAtlas2Based:{gravitationalConstant:-70,centralGravity:.012,springLength:85,springConstant:.05,avoidOverlap:.6},stabilization:{iterations:400,fit:true}},
+    nodes:{borderWidth:1},edges:{smooth:false,selectionWidth:2},layout:{randomSeed:11}});
+  const hubIds=nodes.filter(n=>n.hub).map(n=>n.id);let rl=0;
+  const relabel=()=>{const sc=net.getScale()||1;const fs=Math.max(8,Math.round(14/sc));if(fs===rl)return;rl=fs;data.nodes.update(hubIds.map(id=>({id,font:{size:fs,strokeWidth:Math.max(3,Math.round(4/sc))}})));};
+  net.once('stabilizationIterationsDone',()=>{net.setOptions({physics:false});net.fit({animation:false});relabel();});
+  net.on('zoom',relabel);
+  net.on('click',p=>{if(!p.nodes.length)return;const n=data.nodes.get(p.nodes[0]);if(n.hub){sel={type:'hub',k:n.hub.k,c:n.hub.c};showSel(true);}else{sel={type:'study',no:n.s.no};showSel(true);}});
+  net.on('hoverNode',p=>{const n=data.nodes.get(p.node);const t=$('#tip');if(n.s){t.innerHTML=`<b>No. ${n.s.no}</b> ${esc(n.s.label)}<br>${esc(n.s.title.slice(0,110))}${n.s.title.length>110?'…':''}`;}else{t.innerHTML=`<b>${esc(n.label)}</b>`;}
+    t.style.opacity=1;const r=$('#net').getBoundingClientRect();const pos=net.canvasToDOM(net.getPosition(p.node));let x=r.left+pos.x+14,y=r.top+pos.y+14;if(x+290>window.innerWidth)x=r.left+pos.x-290;t.style.left=x+'px';t.style.top=y+'px';});
+  net.on('blurNode',()=>{$('#tip').style.opacity=0;});
+  net.on('dragStart',()=>{$('#tip').style.opacity=0;});
+  window.__net=net;
+}
+function profile(s){
+  const f=DET.fields,v=DET.detail[s.no];
+  return `<li class="st"><div class="st-h"><span class="no">No. ${s.no}</span><span>${esc(s.label)}</span></div>${s.url?`<a class="ttl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:`<span class="ttl">${esc(s.title)}</span>`}<div class="chips">${chipsFor(s)}</div>
+  <dl class="prof">${f.map((x,i)=>`<dt>${esc(x)}</dt><dd>${esc(v[i]||'Not reported')}</dd>`).join('')}</dl></li>`;
+}
+function showSel(sc){
+  markRows();
+  if(sel.type==='study'){const s=ALL.find(x=>x.no===sel.no);const p=$('#panel');p.querySelector('h2').textContent=`No. ${s.no}: explanation profile`;p.querySelector('.ph p').textContent='As coded in the Supplementary Data workbook';p.querySelector('.list').innerHTML=profile(s);p.querySelector('.list').scrollTop=0;
+    if(net){try{net.selectNodes(['p'+s.no]);net.focus('p'+s.no,{scale:1.1,animation:{duration:400}});}catch(e){}}
+    if(sc&&window.innerWidth<980)p.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  const d=D(sel.k);showList(`${d.t}: ${L(d,sel.c)}`,null,pool().filter(s=>member(d,s,sel.c)),sc);
+  if(net){try{net.selectNodes(['h|'+sel.k+'|'+sel.c]);}catch(e){}}
+}
+function search(){const q=$('#q').value.trim().toLowerCase();if(!q){$('#qn').textContent='';if(net)net.unselectAll();return;}
+  const m=pool().filter(s=>String(s.no)===q||s.label.toLowerCase().includes(q)||s.title.toLowerCase().includes(q));
+  $('#qn').textContent=m.length?`${m.length} found`:'No match';
+  if(m.length===1){sel={type:'study',no:m[0].no};showSel(false);}else if(m.length&&net){net.selectNodes(m.map(s=>'p'+s.no));showList(`Search: ${$('#q').value.trim()}`,null,m,false);}}
+function all(){dimsUI();build();bars();showSel(false);}
+onScope=all;
+$('#q').addEventListener('input',search);
+boot(['details.json'],r=>{DET=r[0];all();});
+
+}</script>
+</body>
+</html>

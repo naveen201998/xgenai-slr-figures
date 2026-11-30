@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Interactive Figures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a journal's interactive supplement, read by reviewers and clinicians
+   IDEA the printed figure of the paper, made explorable: every mark opens the studies behind it
+   PICTURE the paper's own chart, drawn large, with the study list beside it
+   COLOUR white or near-black ground, black ink, one validated blue leading, grey for not reported
+   TYPE Schibsted Grotesk 800 titles + Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3, sticky study list 1/3; phone: title, filter, chart, list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151617);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5a5d61,#a9adb2);
+--rule:light-dark(#e2e4e7,#2e3134);--soft:light-dark(#f3f5f7,#1e2023);--hover:light-dark(#e9eef5,#262a30);
+--accent:light-dark(#1b64be,#519ced);--fillc:light-dark(#257de0,#338ced);--nr:light-dark(#a6acb3,#5d6369);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--q3:light-dark(#0e3d7e,#84b9f3);--q2:light-dark(#2370cd,#338ced);--q1:light-dark(#84b9f3,#1757ac);
+--seqhi:light-dark(#0e3d7e,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.src{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:24em}
+.lede{margin:12px 0 0;max-width:62em;color:var(--ink2);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--rule);font-weight:700}
+.seg b{font-weight:inherit;color:var(--ink2);margin-left:4px}
+.lbl{font-size:14px;color:var(--ink2)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 360px}}
+.panel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;max-height:min(78vh,720px)}
+@media(min-width:980px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);align-self:start}}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+.ph h2{margin:0;font-size:17px;line-height:1.3}
+.ph p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.list{list-style:none;margin:0;padding:4px 0;overflow:auto}
+.st{padding:10px 16px;border-bottom:1px solid var(--rule)}
+.st:last-child{border-bottom:0}
+.st-h{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--ink2)}
+.no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+a.ttl:hover{text-decoration:underline;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);border:1px solid var(--rule)}
+.chip.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:18px 16px;color:var(--ink2);font-size:15px}
+.h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.notes{border-top:1px solid var(--rule)}
+.notes .cols{display:grid;gap:8px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.notes p,.notes li{font-size:15px;color:var(--ink2);margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes h2{font-size:17px;margin:0 0 8px}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--rule)}
+.foot p{margin:0 0 6px;max-width:70em}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav span{color:var(--ink);font-weight:700}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip b{font-size:15px}
+.scroll{overflow-x:auto}
+.err{padding:20px;border:1px solid var(--rule);border-radius:10px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* bar rows */
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "track track";gap:3px 10px;align-items:end;border:0;background:transparent;text-align:left;padding:6px 8px 8px;border-radius:7px;cursor:pointer;width:100%}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--hover);box-shadow:inset 3px 0 0 var(--accent)}
+.row .lab{grid-area:lab;font-size:14px;line-height:1.25}
+.track{grid-area:track;height:12px;position:relative;background:var(--soft);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--fillc);border-radius:0 4px 4px 0;min-width:2px}
+.fill.nr{background:var(--nr)}
+.val{grid-area:val;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.val small{color:var(--ink2);font-size:13px}
+
+.idx{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.idx a{display:grid;gap:2px;align-content:start;padding:16px 18px;border:1px solid var(--rule);border-radius:12px;text-decoration:none;color:var(--ink);height:100%}.idx a:hover{border-color:var(--accent);background:var(--hover)}.fg{font-size:14px;color:var(--ink2)}.nm{font-size:20px;font-weight:800;color:var(--accent)}.ds{font-size:15px;color:var(--ink2)}</style>
+</head>
+<body>
+<header class="band top"><div class="wrap"><p class="src">Interactive supplementary figures</p><h1>Explainable generative AI for trustworthy, post-market-safe AI-enabled medical devices: a systematic literature review</h1><p class="lede">Naveen Sihag, Kshitij Sharma and Eleni Chatzidaki. Department of Computer Science, Norwegian University of Science and Technology (NTNU), Trondheim, Norway.</p></div></header><main class="band"><div class="wrap"><ul class="idx"><li><a href="landscape/"><span class="fg">Figure 3</span><span class="nm">GenAI landscape</span><span class="ds">GenAI system types, model families, data modalities, adaptation, fine-tuning and RAG</span></a></li><li><a href="flow/"><span class="fg">Figure 4</span><span class="nm">RAG and fine-tuning</span><span class="ds">From device status to RAG use to fine-tuning status</span></a></li><li><a href="explain/"><span class="fg">Figure 5, Tables 9 and 12</span><span class="nm">Explainability map</span><span class="ds">Explanation methods, fidelity evidence and trustworthiness characteristics</span></a></li><li><a href="heatmap/"><span class="fg">Figure 6</span><span class="nm">Method by user</span><span class="ds">Explanation method by intended user group</span></a></li><li><a href="interaction/"><span class="fg">Figures 7 and 8</span><span class="nm">Human–AI interaction</span><span class="ds">Human–AI interaction types and their characteristics</span></a></li><li><a href="quality/"><span class="fg">Table 8 and Table S1</span><span class="nm">Quality and evidence</span><span class="ds">Quality scores (C1–C8) with evidence, device and fidelity classifications</span></a></li></ul><p class="lede">Each page lists the included studies behind every bar, cell or category, numbered as in Supplementary Table S1. The full coding of all 123 studies is in the Supplementary Data workbook.</p></div></main></body>
+</html>
